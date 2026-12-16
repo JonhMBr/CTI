@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tempo de Intervenção</title>
+<meta name="description" content="Calculadora do tempo total da intervenção com eficiência e contingências.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#10161b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tempo Interv.">
+<style>
+  /* ===== TEMA ESCURO (padrão) ===== */
+  :root{
+    --bg:#10161b;
+    --bg-glow-1:#1c2830;
+    --bg-glow-2:#1a2830;
+    --surface:#1a232a;
+    --surface-2:#212c34;
+    --border:#2c3942;
+    --text:#eae5d9;
+    --text-muted:#8fa0a8;
+    --memo-text:#c7cfd3;
+    --accent:#e28f3c;
+    --accent-soft:#e28f3c22;
+    --on-accent:#1a1208;
+    --teal:#4fa89f;
+    --teal-soft:#4fa89f22;
+    --teal-border:#4fa89f44;
+    --danger:#c1553d;
+    --radius:10px;
+    --font-ui:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --font-mono:ui-monospace,'JetBrains Mono','SF Mono',Consolas,'Liberation Mono',monospace;
+    color-scheme:dark;
+  }
+  /* ===== TEMA CLARO (segue o sistema) ===== */
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f4f1ea;
+      --bg-glow-1:#fbe9d2;
+      --bg-glow-2:#dcefeb;
+      --surface:#ffffff;
+      --surface-2:#f3efe6;
+      --border:#ddd6c8;
+      --text:#1e2a31;
+      --text-muted:#5d6b73;
+      --memo-text:#3b4a52;
+      --accent:#c9741d;
+      --accent-soft:#c9741d1f;
+      --on-accent:#ffffff;
+      --teal:#2b8178;
+      --teal-soft:#2b81781c;
+      --teal-border:#2b817840;
+      --danger:#b23a22;
+      color-scheme:light;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, var(--bg-glow-1) 0%, transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, var(--bg-glow-2) 0%, transparent 55%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:var(--font-ui);
+    min-height:100vh;
+    padding:calc(20px + env(safe-area-inset-top)) 16px calc(60px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:640px;margin:0 auto;}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px 20px 24px;
+    margin-bottom:18px;
+  }
+  .card-title{
+    font-size:15px;font-weight:600;margin:0 0 4px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .card-sub{color:var(--text-muted);font-size:12.5px;margin:0 0 16px;line-height:1.5;}
+  .idx{
+    font-family:var(--font-mono);font-size:11px;color:var(--accent);
+    border:1px solid var(--accent-soft);background:var(--accent-soft);
+    width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;
+    border-radius:6px;flex-shrink:0;
+  }
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  label{display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px;line-height:1.4;}
+  .unit{color:var(--text-muted);font-weight:400;}
+  input[type=number], input[type=text]{
+    width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    font-family:var(--font-mono);font-size:16px;padding:11px 12px;border-radius:7px;outline:none;
+    transition:border-color .15s;appearance:none;-moz-appearance:textfield;
+  }
+  input:focus{border-color:var(--accent);}
+  input::placeholder{color:var(--text-muted);opacity:.55;}
+  input[type=text]{text-transform:uppercase;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .group-label{font-size:12.5px;color:var(--text-muted);margin:0 0 6px;}
+  .field .row2 .field{margin-bottom:0;}
+
+  .calc-btn{
+    width:100%;margin-top:4px;background:var(--accent);color:var(--on-accent);border:none;
+    font-weight:700;font-size:15px;padding:14px;border-radius:8px;cursor:pointer;
+    font-family:var(--font-ui);transition:filter .15s, transform .1s;
+  }
+  .calc-btn:hover{filter:brightness(1.08);}
+  .calc-btn:active{transform:scale(.99);}
+
+  .result-empty{
+    color:var(--text-muted);font-size:13.5px;text-align:center;padding:34px 10px;
+    border:1px dashed var(--border);border-radius:8px;
+  }
+  .result-block{
+    border:1px solid var(--border);border-radius:9px;padding:16px 18px;margin-bottom:14px;background:var(--surface-2);
+  }
+  .result-block:last-child{margin-bottom:0;}
+  .result-label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px;}
+  .result-value{font-family:var(--font-mono);font-size:28px;font-weight:700;color:var(--accent);margin:0;}
+  .result-value.teal{color:var(--teal);}
+  .result-value.danger{color:var(--danger);}
+  .unit-sm{font-size:15px;color:var(--text-muted);font-weight:400;margin-left:4px;}
+  .days-emphasis{font-family:var(--font-mono);font-size:42px;font-weight:700;color:var(--accent);line-height:1;}
+  .days-emphasis .unit-sm{font-size:16px;margin-left:6px;}
+  .hours-sub{font-family:var(--font-mono);font-size:16px;color:var(--text-muted);margin-top:6px;}
+  .warn{color:var(--danger);font-size:12px;margin:10px 0 0;}
+
+  details{margin-top:10px;}
+  summary{cursor:pointer;font-size:12px;color:var(--text-muted);font-family:var(--font-mono);list-style:none;}
+  summary::-webkit-details-marker{display:none;}
+  summary:before{content:"▸ ";color:var(--accent);}
+  details[open] summary:before{content:"▾ ";}
+  .memo{
+    margin-top:10px;padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:7px;
+    font-family:var(--font-mono);font-size:12.5px;line-height:1.9;color:var(--memo-text);overflow-x:auto;
+  }
+  .memo .step{white-space:nowrap;}
+  .memo .step b{color:var(--text);}
+  .memo-pre{
+    margin-top:10px;padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:7px;
+    font-family:var(--font-mono);font-size:11.5px;line-height:1.7;color:var(--memo-text);white-space:pre-wrap;overflow-x:auto;
+  }
+
+  .save-row{display:flex;gap:12px;margin:16px 0 20px;}
+  .save-btn{
+    flex:1;font-family:var(--font-ui);font-weight:600;font-size:14px;padding:13px 8px;border-radius:8px;cursor:pointer;
+    border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+  }
+  .save-btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .save-btn:active{transform:scale(.99);}
+
+  .hist-item{border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:12px;background:var(--surface-2);}
+  .hist-item:last-child{margin-bottom:0;}
+  .hist-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;}
+  .hist-name{font-weight:600;font-size:14px;margin:0;}
+  .hist-meta{color:var(--text-muted);font-size:11.5px;font-family:var(--font-mono);margin:2px 0 0;}
+  .hist-del{
+    background:none;border:1px solid var(--border);color:var(--text-muted);font-size:11px;padding:4px 9px;border-radius:6px;
+    cursor:pointer;font-family:var(--font-mono);flex-shrink:0;
+  }
+  .hist-del:hover{border-color:var(--danger);color:var(--danger);}
+  .hist-vals{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--font-mono);font-size:13px;}
+  .hist-vals span{color:var(--text-muted);font-size:11px;}
+  .hist-vals span b{display:block;color:var(--text);font-size:15px;}
+  .hist-empty{color:var(--text-muted);font-size:13px;text-align:center;padding:20px 10px;border:1px dashed var(--border);border-radius:8px;}
+  .helper-btn{
+    margin-top:14px;font-family:var(--font-mono);font-size:11.5px;color:var(--teal);background:var(--teal-soft);
+    border:1px solid var(--teal-border);padding:6px 10px;border-radius:6px;cursor:pointer;
+  }
+  footer{text-align:center;color:var(--text-muted);font-size:11.5px;margin-top:40px;font-family:var(--font-mono);line-height:1.8;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TA -->
+  <div class="card">
+    <p class="card-title"><span class="idx">1</span> TA</p>
+    <p class="card-sub">Tempo acumulado sem contingências</p>
+    <div class="row2">
+      <div class="field">
+        <label for="th_dias">Dias</label>
+        <input type="number" id="th_dias" step="any" inputmode="decimal" placeholder="ex: 3">
+      </div>
+      <div class="field">
+        <label for="th_horas">Horas</label>
+        <input type="number" id="th_horas" step="any" inputmode="decimal" placeholder="ex: 5,5">
+      </div>
+    </div>
+    <div class="result-block" style="margin-top:14px;">
+      <p class="result-label">Total de horas</p>
+      <p class="result-value teal" id="th_total">—</p>
+    </div>
+  </div>
+
+  <!-- EFICIÊNCIA E TA COM CONTINGÊNCIAS -->
+  <div class="card">
+    <p class="card-title"><span class="idx">2</span> Eficiência e TA com contingências</p>
+    <p class="card-sub">Dados para o cálculo do tempo total da intervenção com eficiência.</p>
+    <div class="field">
+      <label for="ti_efic">Eficiência <span class="unit">(%/100)</span></label>
+      <input type="number" id="ti_efic" step="any" inputmode="decimal" placeholder="ex: 85">
+    </div>
+    <div class="field">
+      <p class="group-label">TA com contingências <span class="unit">(dias e horas)</span></p>
+      <div class="row2">
+        <div class="field">
+          <label for="tac_dias">Dias</label>
+          <input type="number" id="tac_dias" step="any" inputmode="decimal" placeholder="ex: 3">
+        </div>
+        <div class="field">
+          <label for="tac_horas">Horas</label>
+          <input type="number" id="tac_horas" step="any" inputmode="decimal" placeholder="ex: 17,5">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="ti_qtd">Quantas contingências por "tempo total de contingência, ineficiência ou indisponibilidade de performar a atividade" possui?</label>
+      <input type="number" id="ti_qtd" step="any" inputmode="decimal" placeholder="ex: 4">
+    </div>
+  </div>
+
+  <button class="calc-btn" id="calcBtn">Calcular</button>
+
+  <!-- RESULTADOS -->
+  <div class="card" id="resultsCard" style="margin-top:18px;">
+    <p class="card-title"><span class="idx">R</span> Resultados</p>
+    <p class="card-sub">Valores calculados a partir dos dados informados.</p>
+    <div id="resultsBody">
+      <div class="result-empty">Preencha os dados e clique em <b>Calcular</b>.</div>
+    </div>
+  </div>
+
+  <div class="save-row" id="saveBtns" style="display:none;">
+    <button class="save-btn primary" id="saveFileBtn">Salvar no aparelho</button>
+    <button class="save-btn" id="saveHistBtn">Salvar no histórico</button>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="card" id="historyCard">
+    <p class="card-title"><span class="idx">H</span> Histórico de cálculos</p>
+    <p class="card-sub">Salvo neste aparelho — permanece ao reabrir o app.</p>
+    <div id="historyBody"></div>
+    <button class="helper-btn" id="clearHistBtn">limpar histórico</button>
+  </div>
+
+  <footer>calculadora local · nenhum dado é enviado a servidores externos<br>Versão: 16122026.1</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (n, d=2) => Number(n).toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d});
+const diasHorasParaHoras = (dias, horas) => dias * 24 + horas;
+const num = id => parseFloat(String($(id).value).replace(',', '.'));
+
+// ----- total de horas (ao vivo) -----
+function atualizarTotalHoras(){
+  const dias = num('th_dias'), horas = num('th_horas');
+  $('th_total').innerHTML = (isNaN(dias) || isNaN(horas))
+    ? '—'
+    : `${fmt(diasHorasParaHoras(dias,horas))}<span class="unit-sm">horas</span>`;
+}
+$('th_dias').addEventListener('input', atualizarTotalHoras);
+$('th_horas').addEventListener('input', atualizarTotalHoras);
+
+// ----- cálculo -----
+let lastCalc = null;
+
+$('calcBtn').addEventListener('click', () => {
+  const dias = num('th_dias'), horas = num('th_horas');
+  const efic = num('ti_efic');
+  const tacDias = num('tac_dias'), tacHoras = num('tac_horas');
+  const qtd = num('ti_qtd');
+
+  const missing = [];
+  if(isNaN(dias) || isNaN(horas)) missing.push('Dias/Horas (TA)');
+  if(isNaN(efic)) missing.push('Eficiência');
+  if(isNaN(tacDias) || isNaN(tacHoras)) missing.push('Dias/Horas (TA com contingências)');
+  if(isNaN(qtd)) missing.push('Quantidade de contingências');
+  if(missing.length){
+    $('resultsBody').innerHTML = `<div class="result-empty">Faltam dados: ${missing.join(', ')}.</div>`;
+    $('saveBtns').style.display = 'none';
+    lastCalc = null;
+    return;
+  }
+  if(efic <= 0 || qtd <= 0){
+    $('resultsBody').innerHTML = `<div class="result-empty">Eficiência e quantidade de contingências devem ser maiores que zero.</div>`;
+    $('saveBtns').style.display = 'none';
+    lastCalc = null;
+    return;
+  }
+
+  const thTotal = diasHorasParaHoras(dias, horas);
+  const tacTotal = diasHorasParaHoras(tacDias, tacHoras);
+  const contingIn = tacTotal - thTotal;
+  const TI_efic = thTotal / (efic/100);
+  const TC_out = TI_efic - (thTotal + contingIn);
+  const TC_cada = TC_out / qtd;
+  const diasEfic = TI_efic / 24;
+
+  $('resultsBody').innerHTML = `
+    <div class="result-block">
+      <p class="result-label">Tempo total de contingências</p>
+      <p class="result-value ${TC_out < 0 ? 'danger' : ''}">${fmt(TC_out)}<span class="unit-sm">horas</span></p>
+      <details>
+        <summary>memória de cálculo</summary>
+        <div class="memo">
+          <div class="step">TA = tempo acumulado sem contingências (dias×24 + horas) = <b>${fmt(thTotal)}</b> h</div>
+          <div class="step">TA com contingências (dias×24 + horas) = <b>${fmt(tacTotal)}</b> h</div>
+          <div class="step">Contingências informadas = TA com contingências − TA = <b>${fmt(tacTotal)}</b> − <b>${fmt(thTotal)}</b> = <b>${fmt(contingIn)}</b> h</div>
+          <div class="step">TA c/ eficiência = TA ÷ eficiência = <b>${fmt(thTotal)}</b> ÷ <b>${fmt(efic/100,4)}</b> = <b>${fmt(TI_efic)}</b> h</div>
+          <div class="step">Tempo total de contingências = TA c/ eficiência − (TA + contingências informadas)</div>
+          <div class="step">Tempo total de contingências = <b>${fmt(TI_efic)}</b> − (<b>${fmt(thTotal)}</b> + <b>${fmt(contingIn)}</b>) = <b>${fmt(TC_out)}</b> h</div>
+        </div>
+      </details>
+      ${contingIn < 0 ? '<p class="warn">Atenção: TA com contingências menor que o TA — verifique os dados.</p>' : ''}
+    </div>
+
+    <div class="result-block">
+      <p class="result-label">Tempo para cada contingência por ineficiência</p>
+      <p class="result-value teal">${fmt(TC_cada)}<span class="unit-sm">horas</span></p>
+      <details>
+        <summary>memória de cálculo</summary>
+        <div class="memo">
+          <div class="step">Tempo por contingência = Tempo total de contingências ÷ quantidade</div>
+          <div class="step">Tempo por contingência = <b>${fmt(TC_out)}</b> ÷ <b>${fmt(qtd,0)}</b> = <b>${fmt(TC_cada)}</b> h</div>
+        </div>
+      </details>
+    </div>
+
+    <div class="result-block">
+      <p class="result-label">Tempo total da intervenção com eficiência</p>
+      <div class="days-emphasis">${fmt(diasEfic)}<span class="unit-sm">dias</span></div>
+      <div class="hours-sub">${fmt(TI_efic)} horas</div>
+      <details>
+        <summary>memória de cálculo</summary>
+        <div class="memo">
+          <div class="step">TA c/ eficiência = <b>${fmt(TI_efic)}</b> h</div>
+          <div class="step">Em dias = TA c/ eficiência ÷ 24 = <b>${fmt(TI_efic)}</b> ÷ 24 = <b>${fmt(diasEfic)}</b> dias</div>
+        </div>
+      </details>
+    </div>`;
+
+  lastCalc = {
+    id: Date.now(),
+    when: new Date().toLocaleString('pt-BR'),
+    o: {thTotal, tacTotal, contingIn, efic, qtd, TI_efic, TC_out, TC_cada, diasEfic}
+  };
+  $('saveBtns').style.display = 'flex';
+});
+
+// ----- relatório (texto) -----
+function buildReportLines(d){
+  const o = d.o;
+  return [
+    '========================================================',
+    '  MEMÓRIA DE CÁLCULO — TEMPO DE INTERVENÇÃO',
+    '========================================================',
+    `Data/hora: ${d.when}`,
+    '',
+    '--- RESULTADOS ---',
+    `Tempo total de contingências: ${fmt(o.TC_out)} h`,
+    `Tempo para cada contingência por ineficiência: ${fmt(o.TC_cada)} h`,
+    `Tempo total da intervenção com eficiência: ${fmt(o.diasEfic)} dias (${fmt(o.TI_efic)} h)`,
+    '',
+    '--- MEMÓRIA DE CÁLCULO ---',
+    `TA = tempo acumulado sem contingências (dias×24 + horas) = ${fmt(o.thTotal)} h`,
+    `TA com contingências (dias×24 + horas) = ${fmt(o.tacTotal)} h`,
+    `Contingências informadas = TA com contingências − TA = ${fmt(o.tacTotal)} − ${fmt(o.thTotal)} = ${fmt(o.contingIn)} h`,
+    `TA c/ eficiência = TA ÷ eficiência = ${fmt(o.thTotal)} ÷ ${fmt(o.efic/100,4)} = ${fmt(o.TI_efic)} h`,
+    'Tempo total de contingências = TA c/ eficiência − (TA + contingências informadas)',
+    `Tempo total de contingências = ${fmt(o.TI_efic)} − (${fmt(o.thTotal)} + ${fmt(o.contingIn)}) = ${fmt(o.TC_out)} h`,
+    `Tempo por contingência = Tempo total de contingências ÷ quantidade = ${fmt(o.TC_out)} ÷ ${fmt(o.qtd,0)} = ${fmt(o.TC_cada)} h`,
+    `Em dias = TA c/ eficiência ÷ 24 = ${fmt(o.TI_efic)} ÷ 24 = ${fmt(o.diasEfic)} dias`,
+    '',
+    '--- LEGENDA DE SIGLAS ---',
+    'TA  = Tempo acumulado sem contingências (horas)',
+    'TAC = TA com contingências (horas)',
+    'TC  = Tempo total de contingências (horas)',
+    '========================================================'
+  ];
+}
+
+$('saveFileBtn').addEventListener('click', () => {
+  if(!lastCalc) return;
+  const blob = new Blob([buildReportLines(lastCalc).join('\n')], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'tempo_intervencao.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+// ----- histórico -----
+const HISTORY_KEY = 'tempo_interv_history_v1';
+function loadHistory(){ try{ return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }catch(e){ return []; } }
+function saveHistoryArr(arr){ try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(arr)); }catch(e){} }
+
+function renderHistory(){
+  const arr = loadHistory();
+  const body = $('historyBody');
+  if(!arr.length){ body.innerHTML = '<div class="hist-empty">Nenhum cálculo salvo ainda.</div>'; return; }
+  body.innerHTML = arr.slice().reverse().map(item => `
+    <div class="hist-item">
+      <div class="hist-top">
+        <div><p class="hist-name">Tempo de intervenção</p><p class="hist-meta">${item.when}</p></div>
+        <button class="hist-del" data-del="${item.id}">remover</button>
+      </div>
+      <div class="hist-vals">
+        <span>Intervenção c/ eficiência<b>${fmt(item.o.diasEfic)} dias</b></span>
+        <span>Contingências<b>${fmt(item.o.TC_out)} h</b></span>
+      </div>
+      <details><summary>memória de cálculo</summary><pre class="memo-pre">${buildReportLines(item).join('\n')}</pre></details>
+    </div>`).join('');
+  body.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.getAttribute('data-del');
+    saveHistoryArr(loadHistory().filter(x => String(x.id) !== id));
+    renderHistory();
+  }));
+}
+$('saveHistBtn').addEventListener('click', () => {
+  if(!lastCalc) return;
+  const arr = loadHistory(); arr.push(lastCalc); saveHistoryArr(arr); renderHistory();
+  const b = $('saveHistBtn'), t = b.textContent;
+  b.textContent = 'Salvo ✓'; setTimeout(() => { b.textContent = t; }, 1600);
+});
+$('clearHistBtn').addEventListener('click', () => {
+  if(confirm('Remover todo o histórico salvo neste aparelho?')){ saveHistoryArr([]); renderHistory(); }
+});
+renderHistory();
+
+// ----- PWA -----
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
