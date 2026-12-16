@@ -264,7 +264,7 @@
     <button class="helper-btn" id="clearHistBtn">limpar histórico</button>
   </div>
 
-  <footer>calculadora local · nenhum dado é enviado a servidores externos<br>Versão: 16122026.3</footer>
+  <footer>Versão: 16122026.4</footer>
 </div>
 
 <script>
@@ -571,16 +571,13 @@ function desenharMemoriaPng(d, nome){
   return canvas;
 }
 
-$('saveFileBtn').addEventListener('click', async () => {
-  if(!lastCalc) return;
-  const botao = $('saveFileBtn');
+async function salvarMemoriaPng(calc, nome, botao){
+  if(!calc || botao.disabled) return;
   const pronto = botao.textContent;
   botao.disabled = true;
   botao.textContent = 'Gerando PNG…';
   try{
-    const {texto, valido} = formatarPoco(nomePoco.value);
-    const nome = valido ? texto : '';
-    const canvas = desenharMemoriaPng(lastCalc, nome);
+    const canvas = desenharMemoriaPng(calc, nome);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if(!blob) throw new Error('PNG indisponível.');
     const url = URL.createObjectURL(blob);
@@ -597,6 +594,12 @@ $('saveFileBtn').addEventListener('click', async () => {
     botao.disabled = false;
     botao.textContent = pronto;
   }
+}
+
+$('saveFileBtn').addEventListener('click', async () => {
+  if(!lastCalc) return;
+  const {texto, valido} = formatarPoco(nomePoco.value);
+  await salvarMemoriaPng(lastCalc, valido ? texto : '', $('saveFileBtn'));
 });
 
 // ----- histórico -----
@@ -608,7 +611,8 @@ function renderHistory(){
   const arr = loadHistory();
   const body = $('historyBody');
   if(!arr.length){ body.innerHTML = '<div class="hist-empty">Nenhum cálculo salvo ainda.</div>'; return; }
-  body.innerHTML = arr.slice().reverse().map(item => `
+  const recentes = arr.slice().reverse();
+  body.innerHTML = recentes.map(item => `
     <div class="hist-item">
       <div class="hist-top">
         <div><p class="hist-name">Tempo de intervenção</p><p class="hist-meta">${item.when}</p></div>
@@ -619,11 +623,17 @@ function renderHistory(){
         <span>Contingências<b>${fmt(item.o.TC_out)} h</b></span>
       </div>
       <details><summary>memória de cálculo</summary><pre class="memo-pre">${buildReportLines(item).join('\n')}</pre></details>
+      <button type="button" class="helper-btn hist-save">Salvar PNG no aparelho</button>
     </div>`).join('');
   body.querySelectorAll('.hist-name').forEach((title, i) => {
-    const name = arr[arr.length - 1 - i].calcName;
+    const name = recentes[i].calcName;
     if(typeof name === 'string' && name.trim()) title.textContent = name;
   });
+  body.querySelectorAll('.hist-save').forEach((btn, i) => btn.addEventListener('click', async () => {
+    const item = recentes[i];
+    const {texto, valido} = formatarPoco(typeof item.calcName === 'string' ? item.calcName : '');
+    await salvarMemoriaPng(item, valido ? texto : '', btn);
+  }));
   body.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
     const id = btn.getAttribute('data-del');
     saveHistoryArr(loadHistory().filter(x => String(x.id) !== id));
