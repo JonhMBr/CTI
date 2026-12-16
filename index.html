@@ -264,7 +264,7 @@
     <button class="helper-btn" id="clearHistBtn">limpar histórico</button>
   </div>
 
-  <footer>calculadora local · nenhum dado é enviado a servidores externos<br>Versão: 16122026.2</footer>
+  <footer>calculadora local · nenhum dado é enviado a servidores externos<br>Versão: 16122026.3</footer>
 </div>
 
 <script>
@@ -501,14 +501,102 @@ function buildReportLines(d){
   ];
 }
 
-$('saveFileBtn').addEventListener('click', () => {
+// ----- exportação PNG (sem rede e sem dependências externas) -----
+function desenharMemoriaPng(d, nome){
+  const canvas = document.createElement('canvas');
+  const largura = 600, margem = 28, escala = 2;
+  const medida = canvas.getContext('2d');
+  if(!medida) throw new Error('Não foi possível inicializar a imagem.');
+
+  const rows = [];
+  let y = margem;
+  function faixa(cor, x, topo, w, altura){
+    rows.push(ctx => { ctx.fillStyle = cor; ctx.fillRect(x, topo, w, altura); });
+  }
+  function texto(valor, font, cor, x, limite, entrelinha){
+    medida.font = font;
+    let linha = '';
+    const linhas = [];
+    for(const palavra of valor.split(/\s+/)){
+      const tentativa = linha ? linha + ' ' + palavra : palavra;
+      if(linha && medida.measureText(tentativa).width > limite){
+        linhas.push(linha); linha = palavra;
+      } else { linha = tentativa; }
+    }
+    if(linha) linhas.push(linha);
+    for(const parte of linhas){
+      const topo = y;
+      rows.push(ctx => {
+        ctx.font = font; ctx.fillStyle = cor; ctx.textBaseline = 'top';
+        ctx.fillText(parte, x, topo);
+      });
+      y += entrelinha;
+    }
+  }
+  const fonte = '19px system-ui, sans-serif';
+  const mono = '18px ui-monospace, monospace';
+  const tinta = '#18242e';
+  faixa('#087b67', 0, 0, largura, 8);
+  texto('CTI  /  MEMÓRIA DE CÁLCULO', 'bold 16px system-ui, sans-serif', '#087b67', margem, largura-margem*2, 24);
+  texto('Tempo de intervenção', 'bold 33px system-ui, sans-serif', tinta, margem, largura-margem*2, 42);
+  if(nome) texto('Poço: ' + nome, 'bold 21px system-ui, sans-serif', tinta, margem, largura-margem*2, 29);
+
+  let secao = '';
+  for(const l of buildReportLines(d).slice(3)){
+    if(!l || /^=+$/.test(l)) continue;
+    if(/^--- .* ---$/.test(l)){
+      secao = l.slice(4,-4);
+      y += 17;
+      faixa('#d4e8e4', margem, y, largura-margem*2, 2);
+      y += 13;
+      texto(secao, 'bold 19px system-ui, sans-serif', '#087b67', margem, largura-margem*2, 28);
+    } else if(secao === 'RESULTADOS'){
+      const separador = l.indexOf(': ');
+      texto(l.slice(0,separador), fonte, tinta, margem + 8, largura-margem*2-16, 26);
+      texto(l.slice(separador+2), 'bold 23px system-ui, sans-serif', '#086e62', margem + 8, largura-margem*2-16, 33);
+    } else {
+      texto(l, secao ? mono : fonte, tinta, margem, largura-margem*2, 25);
+      y += 5;
+    }
+  }
+
+  canvas.width = largura * escala;
+  canvas.height = Math.ceil(y + margem) * escala;
+  const ctx = canvas.getContext('2d');
+  if(!ctx) throw new Error('Não foi possível gerar a imagem.');
+  ctx.scale(escala, escala);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, largura, y + margem);
+  rows.forEach(desenhar => desenhar(ctx));
+  return canvas;
+}
+
+$('saveFileBtn').addEventListener('click', async () => {
   if(!lastCalc) return;
-  const blob = new Blob([buildReportLines(lastCalc).join('\n')], {type:'text/plain;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'tempo_intervencao.txt';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const botao = $('saveFileBtn');
+  const pronto = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = 'Gerando PNG…';
+  try{
+    const {texto, valido} = formatarPoco(nomePoco.value);
+    const nome = valido ? texto : '';
+    const canvas = desenharMemoriaPng(lastCalc, nome);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if(!blob) throw new Error('PNG indisponível.');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'tempo-intervencao' + (nome ? '-' + nome : '') + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }catch(e){
+    alert('Não foi possível salvar o PNG. Tente novamente.');
+  }finally{
+    botao.disabled = false;
+    botao.textContent = pronto;
+  }
 });
 
 // ----- histórico -----
