@@ -105,6 +105,7 @@
   input:focus{border-color:var(--accent);}
   input::placeholder{color:var(--text-muted);opacity:.55;}
   input[type=text]{text-transform:uppercase;}
+  #calcName{text-transform:none;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   .group-label{font-size:12.5px;color:var(--text-muted);margin:0 0 6px;}
   .field .row2 .field{margin-bottom:0;}
@@ -162,7 +163,7 @@
   .hist-item{border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:12px;background:var(--surface-2);}
   .hist-item:last-child{margin-bottom:0;}
   .hist-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;}
-  .hist-name{font-weight:600;font-size:14px;margin:0;}
+  .hist-name{font-weight:600;font-size:14px;margin:0;overflow-wrap:anywhere;}
   .hist-meta{color:var(--text-muted);font-size:11.5px;font-family:var(--font-mono);margin:2px 0 0;}
   .hist-del{
     background:none;border:1px solid var(--border);color:var(--text-muted);font-size:11px;padding:4px 9px;border-radius:6px;
@@ -182,6 +183,15 @@
 </head>
 <body>
 <div class="wrap">
+
+  <div class="card">
+    <div class="field">
+      <label for="calcName">Nome do poço</label>
+      <input type="text" id="calcName" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="calcNameHint" placeholder="Ex.: 7-CB-10D-SES">
+      <p class="card-sub" id="calcNameHint" style="margin:6px 0 0;">Digite sem hífens, se preferir. Ex.: 7CB10D ou 7CB10DSES.</p>
+      <div id="calcNameOptions" aria-live="polite" hidden></div>
+    </div>
+  </div>
 
   <!-- TA -->
   <div class="card">
@@ -254,7 +264,7 @@
     <button class="helper-btn" id="clearHistBtn">limpar histórico</button>
   </div>
 
-  <footer>calculadora local · nenhum dado é enviado a servidores externos<br>Versão: 16122026.1</footer>
+  <footer>calculadora local · nenhum dado é enviado a servidores externos<br>Versão: 16122026.2</footer>
 </div>
 
 <script>
@@ -262,6 +272,106 @@ const $ = id => document.getElementById(id);
 const fmt = (n, d=2) => Number(n).toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d});
 const diasHorasParaHoras = (dias, horas) => dias * 24 + horas;
 const num = id => parseFloat(String($(id).value).replace(',', '.'));
+
+// Formato de nome de poço: Resolução ANP nº 699/2017, art. 4º.
+// BS e BSS também aparecem no acervo público da ANP como referências legadas.
+const geos = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ').flatMap(uf => [uf, uf + 'S']).concat(['BS', 'BSS']));
+// Desambigua formas compactas com os nomes catalogados nos CSVs públicos 2019–2022 e PROMAR.
+const geoCatalogo = {"1BRSA1022SES":3,"1BRSA1080CES":3,"1BRSA1083SES":3,"1BRSA1095SES":3,"1BRSA1104SES":3,"1BRSA1108SES":3,"1BRSA1131SES":3,"1BRSA1141SES":3,"1BRSA1158CES":3,"1BRSA1175CES":3,"1BRSA16SES":3,"1BRSA178SES":3,"1BRSA21CES":3,"1BRSA47CES":3,"1BRSA54DSES":3,"1BRSA69CES":3,"1BRSA70DSES":3,"1BRSA76SES":3,"1BRSA81DCES":3,"1BRSA851SES":3,"1BRSA86SES":3,"1BRSA875SES":3,"1BRSA88SES":3,"1BRSA90CES":3,"1BRSA980PRS":3,"1BSS55PRS":3,"1BSS58PRS":3,"1BSS60PRS":3,"1BSS64PRS":3,"1BSS71PRS":3,"1BSS82PRS":3,"1CES144CES":3,"1CES33CES":3,"1CES45CES":3,"1CES66CES":3,"1CES67CES":3,"1ESS37CES":2,"1ONGC1PRS":3,"1SCS6PRS":3,"1SES106SES":3,"1SES107DSES":3,"1SES108SES":3,"1SES11SES":3,"1SES115SES":3,"1SES116SES":3,"1SES128DSES":3,"1SES16SES":3,"1SES23SES":3,"1SES28SES":3,"1SES29SES":3,"1SES3SES":3,"1SES30SES":3,"1SES34SES":3,"1SES35SES":3,"1SES36SES":3,"1SES37SES":3,"1SES38SES":3,"1SES39SES":3,"1SES4SES":3,"1SES47SES":3,"1SES50SES":3,"1SES75SES":3,"1SES92SES":3,"3AT1DCES":3,"3AT3DCES":3,"3AT8CES":3,"3BRSA1031SES":3,"3BRSA1069SES":3,"3BRSA111SES":3,"3BRSA1163SES":3,"3BRSA1178DSES":3,"3BRSA1180DSES":3,"3BRSA1207SES":3,"3BRSA121DSES":3,"3BRSA1239SES":3,"3BRSA1244SES":3,"3BRSA1248DSES":3,"3BRSA1251SES":3,"3BRSA1286SES":3,"3BRSA1297SES":3,"3BRSA1303SES":3,"3BRSA1367SES":3,"3BRSA1368SES":3,"3BRSA1371SES":3,"3BRSA151SES":3,"3BRSA154SES":3,"3BRSA173SES":3,"3BRSA243CES":3,"3BRSA252SES":3,"3BRSA254SES":3,"3BRSA261SES":3,"3BRSA269SES":3,"3BRSA384SES":3,"3BRSA415DCES":3,"3BRSA799SES":3,"3CB1SES":3,"3CB12SES":3,"3CB2SES":3,"3CES40CES":3,"3CM1SES":3,"3CM2SES":3,"3CM38SES":3,"3CM39SES":3,"3CM3DSES":3,"3CM4SES":3,"3CM66SES":3,"3CM8SES":3,"3CR1CES":3,"3CRV1PRS":3,"3CRV2PRS":3,"3DO1SES":3,"3DO15SES":3,"3DO2SES":3,"3DO3SES":3,"3DO4SES":3,"3DO5SES":3,"3DO6SES":3,"3DO7SES":3,"3EM2PRS":3,"3EP1CES":3,"3EP5CES":3,"3EP6CES":3,"3GA1SES":3,"3GA10SES":3,"3GA11SES":3,"3GA12SES":3,"3GA13SES":3,"3GA14SES":3,"3GA2SES":3,"3GA20DSES":3,"3GA28SES":3,"3GA29SES":3,"3GA3SES":3,"3GA43SES":3,"3GA5SES":3,"3GA50SES":3,"3GA51SES":3,"3GA52SES":3,"3GA54SES":3,"3GA54DPSES":3,"3GA8SES":3,"3GA9SES":3,"3RB1SES":3,"3RB17SES":3,"3RB2SES":3,"3RB3SES":3,"3RB9DSES":3,"3SES69SES":3,"3SES91SES":3,"3TB3PRS":3,"3TB4PRS":3,"3XA32CES":3,"3XA33CES":3,"3XA6CES":3,"4BRSA119SES":3,"4BRSA1223SES":3,"4BRSA189SES":3,"4BRSA194SES":3,"4BRSA197SES":3,"4CM40SES":3,"4CM88SES":3,"4DO17SES":3,"4DO18SES":3,"4GA72DSES":3,"4RB19SES":3,"4SES67SES":3,"4SES79SES":3,"4SES84SES":3,"4SES87SES":3,"4SES88SES":3,"4SES98SES":3,"5RB20SES":3,"6BRSA625DSES":3,"6CM36SES":3,"6CM37SES":3,"6RB18SES":3,"6UPP1DSES":3,"7AT10DCES":3,"7AT13DCES":3,"7AT16DCES":3,"7AT17DCES":3,"7AT18DCES":3,"7AT19DCES":3,"7AT21DPCES":3,"7AT22DPCES":3,"7AT2DCES":3,"7AT4DCES":3,"7AT5DCES":3,"7AT6DCES":3,"7AT7DCES":3,"7AT9DCES":3,"7CAR1DCES":3,"7CAR3DCES":3,"7CAR4CES":3,"7CB10DSES":3,"7CB11DSES":3,"7CB13SES":3,"7CB14DSES":3,"7CB15DSES":3,"7CB17DSES":3,"7CB18DSES":3,"7CB19DSES":3,"7CB20DSES":3,"7CB21DSES":3,"7CB22DSES":3,"7CB23DSES":3,"7CB24DSES":3,"7CB25DSES":3,"7CB26DSES":3,"7CB27SES":3,"7CB28SES":3,"7CB29DSES":3,"7CB30DSES":3,"7CB31DSES":3,"7CB32DSES":3,"7CB33DSES":3,"7CB3DSES":3,"7CB4DSES":3,"7CB5DSES":3,"7CB6SES":3,"7CB7DSES":3,"7CB8DSES":3,"7CB9DSES":3,"7CM10SES":3,"7CM11DSES":3,"7CM12DSES":3,"7CM13DSES":3,"7CM14DSES":3,"7CM15DSES":3,"7CM16DSES":3,"7CM17DSES":3,"7CM18DSES":3,"7CM19SES":3,"7CM20DSES":3,"7CM21SES":3,"7CM22DSES":3,"7CM23DSES":3,"7CM24SES":3,"7CM25DSES":3,"7CM26DSES":3,"7CM27DSES":3,"7CM28DSES":3,"7CM29DSES":3,"7CM30DSES":3,"7CM31DSES":3,"7CM32DSES":3,"7CM33DSES":3,"7CM34DSES":3,"7CM35DSES":3,"7CM41DSES":3,"7CM42DSES":3,"7CM43DSES":3,"7CM44DSES":3,"7CM45DSES":3,"7CM46DSES":3,"7CM47SES":3,"7CM48DSES":3,"7CM49DSES":3,"7CM50DSES":3,"7CM51DSES":3,"7CM52DSES":3,"7CM53SES":3,"7CM54SES":3,"7CM55DSES":3,"7CM56DSES":3,"7CM57SES":3,"7CM58DSES":3,"7CM59DSES":3,"7CM6SES":3,"7CM60DSES":3,"7CM61DSES":3,"7CM62DSES":3,"7CM63SES":3,"7CM64DSES":3,"7CM65DSES":3,"7CM67DSES":3,"7CM68DSES":3,"7CM69DSES":3,"7CM70DSES":3,"7CM71DSES":3,"7CM72DSES":3,"7CM73DSES":3,"7CM74DSES":3,"7CM75DSES":3,"7CM76DSES":3,"7CM77DSES":3,"7CM78DSES":3,"7CM79DSES":3,"7CM7DSES":3,"7CM80DSES":3,"7CM81DSES":3,"7CM82DSES":3,"7CM83DSES":3,"7CM84SES":3,"7CM85DSES":3,"7CM86DSES":3,"7CM87DSES":3,"7CM89DSES":3,"7CM90DSES":3,"7CM91DSES":3,"7CM93HPSES":3,"7CM97HPSES":3,"7CM9DSES":3,"7CR10DCES":3,"7CR11DCES":3,"7CR14DCES":3,"7CR17DCES":3,"7CR20DCES":3,"7CR21DCES":3,"7CR22DCES":3,"7CR23DCES":3,"7CR24DCES":3,"7CR25CES":3,"7CR28HPCES":3,"7CR2DCES":3,"7CR3DCES":3,"7CR4DCES":3,"7CR5CES":3,"7CR6DCES":3,"7CR7DCES":3,"7CR8DCES":3,"7CRL3DPRS":3,"7CRL4DPRS":3,"7CRL5DPRS":3,"7DO10DSES":3,"7DO11DSES":3,"7DO12DSES":3,"7DO13DSES":3,"7DO14DSES":3,"7DO16SES":3,"7DO19SES":3,"7DO20DSES":3,"7DO21DSES":3,"7DO22DSES":3,"7DO23DSES":3,"7DO25DSES":3,"7DO26DPSES":3,"7DO29SES":3,"7DO30DSES":3,"7DO31DSES":3,"7DO8SES":3,"7DO9DSES":3,"7EP2DCES":3,"7EP3DCES":3,"7EP4DCES":3,"7EP7DCES":3,"7EP8DPCES":3,"7GA15SES":3,"7GA15DPSES":3,"7GA16DSES":3,"7GA17DSES":3,"7GA18DSES":3,"7GA19DSES":3,"7GA21SES":3,"7GA22DSES":3,"7GA23DSES":3,"7GA24DSES":3,"7GA25DSES":3,"7GA26DSES":3,"7GA27SES":3,"7GA30SES":3,"7GA31DSES":3,"7GA32DSES":3,"7GA33DSES":3,"7GA34DSES":3,"7GA35DSES":3,"7GA36SES":3,"7GA37DSES":3,"7GA38DSES":3,"7GA39DSES":3,"7GA40SES":3,"7GA41DSES":3,"7GA42DSES":3,"7GA44DSES":3,"7GA45DSES":3,"7GA46SES":3,"7GA47DSES":3,"7GA49DSES":3,"7GA4DSES":3,"7GA53SES":3,"7GA55DSES":3,"7GA57DSES":3,"7GA58DSES":3,"7GA59SES":3,"7GA60DSES":3,"7GA61DSES":3,"7GA62DSES":3,"7GA63DSES":3,"7GA64DSES":3,"7GA65DSES":3,"7GA66DSES":3,"7GA67DSES":3,"7GA7DSES":3,"7PRM13SES":3,"7PRM5SES":3,"7PRM9SES":3,"7RB10SES":3,"7RB11DSES":3,"7RB12DSES":3,"7RB13DSES":3,"7RB14DSES":3,"7RB15DSES":3,"7RB16DSES":3,"7RB4SES":3,"7RB5DSES":3,"7RB6DSES":3,"7RB7DSES":3,"7RB8DSES":3,"7SG1SES":3,"7SG2SES":3,"7SG3SES":3,"7TTG1DPSES":3,"7TTG3DSES":3,"7XA10DCES":3,"7XA11DCES":3,"7XA12DCES":3,"7XA13DCES":3,"7XA14CES":3,"7XA15DCES":3,"7XA16DCES":3,"7XA17DCES":3,"7XA18DCES":3,"7XA19DCES":3,"7XA1DCES":3,"7XA20DCES":3,"7XA21DCES":3,"7XA22DCES":3,"7XA24DCES":3,"7XA26DCES":3,"7XA27CES":3,"7XA28DCES":3,"7XA29DCES":3,"7XA2DCES":3,"7XA30DCES":3,"7XA31DCES":3,"7XA34HPCES":3,"7XA35HPCES":3,"7XA36HPCES":3,"7XA37DPCES":3,"7XA38HPCES":3,"7XA39HPCES":3,"7XA3DCES":3,"7XA4DCES":3,"7XA5DCES":3,"7XA7DCES":3,"7XA8DCES":3,"7XA9CES":3,"8AT11DCES":3,"8AT12DCES":3,"8AT14DCES":3,"8AT15DCES":3,"8AT20DCES":3,"8CR12DCES":3,"8CR13DCES":3,"8CR15DCES":3,"8CR16DCES":3,"8CR18DCES":3,"8CR19DCES":3,"8CR26DPCES":3,"8CR9DCES":3,"8GA48DSES":3,"8PRM1DSES":3,"8PRM2DSES":3,"8PRM3SES":3,"8PRM7DSES":3,"8PRM8SES":3,"8XA23DCES":3,"8XA25DCES":3,"9BRSA1278SES":3,"9BRSA1280DSES":3,"9CB16SES":3,"9CM92DPSES":3,"9CM94DPSES":3,"9CM96DSES":3,"9CRV3PRS":3,"9DO24SES":3,"9GA6DSES":3};
+const tiposRepeticao = '[A-CE-GJ-OQ-Z]';
+const tiposPoco = new RegExp('^(?:I|[DH]?P?)' + tiposRepeticao + '?$');
+const normalizarTipo = t => t.startsWith('I') ? 'i' + t.slice(1) : t;
+
+function formatarPoco(valor){
+  const s = valor.toUpperCase().replace(/[‐‑‒–—−]/g, '-').trim();
+  if(!s) return { texto:'', valido:false };
+  const curto = s.match(/^(10|[1-9])(?:[\s-]*([A-Z]{1,4}))?$/);
+  if(curto) return { texto:[curto[1], curto[2]].filter(Boolean).join('-'), valido:false };
+  const m = s.match(/^(10|[1-9])[\s-]*([A-Z]{1,4})[\s-]*(\d+)([A-Z]*)(?:[\s-]+([A-Z]*))?$/);
+  if(!m) return { texto:s, valido:false };
+  let [, categoria, sigla, sequencial, tipo, geo] = m;
+  if(geo === undefined){
+    const candidatos = [];
+    for(const tamanho of [3, 2]){
+      if(tipo.length < tamanho) continue;
+      const sufixo = tipo.slice(-tamanho), prefixo = tipo.slice(0, -tamanho);
+      if(geos.has(sufixo) && tiposPoco.test(prefixo)){
+        candidatos.push({tipo:prefixo, geo:sufixo});
+      }
+    }
+    let escolha = candidatos[0];
+    if(candidatos.length > 1){
+      const chave = categoria + sigla + sequencial + tipo;
+      const tamanho = Object.hasOwn(geoCatalogo, chave) ? geoCatalogo[chave] : 0;
+      escolha = candidatos.find(x => x.geo.length === tamanho);
+      if(!escolha){
+        const base = categoria + '-' + sigla + '-' + sequencial;
+        return {texto:base + normalizarTipo(tipo), valido:false,
+          opcoes:candidatos.map(x => base + normalizarTipo(x.tipo) + '-' + x.geo)};
+      }
+    }
+    if(escolha){ geo = escolha.geo; tipo = escolha.tipo; }
+    if(geo === undefined && !tiposPoco.test(tipo)){
+      for(let i = 0; i < tipo.length; i++){
+        const prefixo = tipo.slice(0, i), resto = tipo.slice(i);
+        if(tiposPoco.test(prefixo) && [...geos].some(ref => ref.startsWith(resto))){
+          tipo = prefixo; geo = resto; break;
+        }
+      }
+    }
+  }
+  return {
+    texto: categoria + '-' + sigla + '-' + sequencial + normalizarTipo(tipo) + (geo === undefined ? '' : '-' + geo),
+    valido: /[1-9]/.test(sequencial) && tiposPoco.test(tipo) && (geo === undefined || geos.has(geo))
+  };
+}
+
+const nomePoco = $('calcName');
+const opcoesPoco = $('calcNameOptions');
+let separadorGeoAutomatico = false;
+function mostrarOpcoesPoco(opcoes = []){
+  opcoesPoco.replaceChildren();
+  opcoesPoco.hidden = opcoes.length === 0;
+  if(!opcoes.length) return;
+  const aviso = document.createElement('span');
+  aviso.textContent = 'Escolha o nome correto: ';
+  opcoesPoco.appendChild(aviso);
+  for(const nome of opcoes){
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'helper-btn';
+    botao.style.margin = '4px 6px 0 0';
+    botao.textContent = nome;
+    botao.addEventListener('click', () => {
+      nomePoco.value = nome;
+      nomePoco.setCustomValidity('');
+      separadorGeoAutomatico = false;
+      mostrarOpcoesPoco();
+    });
+    opcoesPoco.appendChild(botao);
+  }
+}
+nomePoco.addEventListener('input', (evento) => {
+  nomePoco.setCustomValidity('');
+  const original = nomePoco.value;
+  const geoExplicita = /^(\s*(?:10|[1-9])[\s-]*[A-Z]{1,4}[\s-]*\d+[A-Z]*)[\s-]+(?=[A-Z]|\s*$)/i;
+  const preservaSeparador = evento?.inputType === 'insertFromPaste' || /[-\s‐‑‒–—−]/.test(evento?.data || '');
+  const entrada = separadorGeoAutomatico && !preservaSeparador ? original.replace(geoExplicita, '$1') : original;
+  const {texto, opcoes} = formatarPoco(entrada);
+  separadorGeoAutomatico = texto.split('-').length === 4 && !geoExplicita.test(entrada);
+  mostrarOpcoesPoco(opcoes);
+  if(texto === original) return;
+  const cursor = nomePoco.selectionStart ?? original.length;
+  const ateCursor = (original.slice(0, cursor).match(/[A-Z0-9]/gi) || []).length;
+  let novo = 0, vistos = 0;
+  while(novo < texto.length && vistos < ateCursor){
+    if(/[A-Z0-9]/i.test(texto[novo])) vistos++;
+    novo++;
+  }
+  nomePoco.value = texto;
+  if(cursor === original.length) novo = texto.length;
+  nomePoco.setSelectionRange(novo, novo);
+});
 
 // ----- total de horas (ao vivo) -----
 function atualizarTotalHoras(){
@@ -422,6 +532,10 @@ function renderHistory(){
       </div>
       <details><summary>memória de cálculo</summary><pre class="memo-pre">${buildReportLines(item).join('\n')}</pre></details>
     </div>`).join('');
+  body.querySelectorAll('.hist-name').forEach((title, i) => {
+    const name = arr[arr.length - 1 - i].calcName;
+    if(typeof name === 'string' && name.trim()) title.textContent = name;
+  });
   body.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
     const id = btn.getAttribute('data-del');
     saveHistoryArr(loadHistory().filter(x => String(x.id) !== id));
@@ -430,7 +544,13 @@ function renderHistory(){
 }
 $('saveHistBtn').addEventListener('click', () => {
   if(!lastCalc) return;
-  const arr = loadHistory(); arr.push(lastCalc); saveHistoryArr(arr); renderHistory();
+  const {texto: calcName, valido, opcoes} = formatarPoco(nomePoco.value);
+  nomePoco.setCustomValidity(valido ? '' : opcoes?.length ? 'Escolha um dos nomes sugeridos.' : 'Informe um nome de poço válido. Ex.: 7-CB-10D ou 7-CB-10D-SES.');
+  if(!valido){ mostrarOpcoesPoco(opcoes); nomePoco.focus(); nomePoco.reportValidity(); return; }
+  nomePoco.value = calcName;
+  const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const arr = loadHistory(); arr.push({...lastCalc, id, calcName}); saveHistoryArr(arr); renderHistory();
   const b = $('saveHistBtn'), t = b.textContent;
   b.textContent = 'Salvo ✓'; setTimeout(() => { b.textContent = t; }, 1600);
 });
